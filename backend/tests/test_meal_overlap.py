@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from types import SimpleNamespace
 
 from app.services.meal_overlap import ingredient_groups, main_groups
@@ -50,3 +50,31 @@ def test_allergy_exclusion_wins_over_variety():
                             nursery_menus=[], recipes=[egg, chicken],
                             nursery_menus_by_date={date(2026, 11, 18): "鶏の唐揚げ"})
     assert result[0].recipe_ids == [chicken.id]
+
+
+def test_week_uses_all_available_mains_before_repeating():
+    recipes = [recipe("鶏の照り焼き", "鶏肉"), recipe("豚の生姜焼き", "豚肉"),
+               recipe("鮭の塩焼き", "鮭")]
+    result = generate_menus(child_name="test", start_date=date(2026, 11, 18),
+                            days=6, allergies=[], preferences=[], nursery_menus=[],
+                            recipes=recipes, inventory=["鶏肉"], nursery_menus_by_date={})
+    mains = [menu.recipe_ids[0] for menu in result]
+    assert len(set(mains[:3])) == 3
+    assert all(mains.count(r.id) == 2 for r in recipes)
+    assert all(a != b for a, b in zip(mains, mains[1:]))
+    assert [m.date for m in result] == [date(2026, 11, 18) + timedelta(days=i) for i in range(6)]
+
+
+def test_week_rotates_soups_and_sides():
+    recipes = [recipe("鶏の照り焼き", "鶏肉"), recipe("豚の生姜焼き", "豚肉")]
+    for meal_type, names in [("soup", ["すまし汁", "みそ汁"]),
+                             ("side", ["小松菜のおひたし", "にんじんサラダ"])]:
+        for name in names:
+            item = recipe(name, "にんじん")
+            item.meal_type = meal_type
+            recipes.append(item)
+    result = generate_menus(child_name="test", start_date=date(2026, 11, 18),
+                            days=2, allergies=[], preferences=[], nursery_menus=[],
+                            recipes=recipes, nursery_menus_by_date={})
+    assert result[0].recipe_ids[1] != result[1].recipe_ids[1]
+    assert result[0].recipe_ids[2] != result[1].recipe_ids[2]

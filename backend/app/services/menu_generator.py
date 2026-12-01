@@ -85,6 +85,7 @@ def generate_menus(
     if nursery_menus_by_date is not None:
         result = []
         previous = yesterday_menu
+        usage_counts: dict[str, int] = {}
         for offset in range(days):
             day = start_date + timedelta(days=offset)
             daily = _generate_rule_based(
@@ -93,8 +94,12 @@ def generate_menus(
                 nursery_menus=[nursery_menus_by_date.get(day, "")],
                 yesterday_menu=previous, recipes=recipe_list,
                 inventory=inventory, child_age_months=child_age_months,
+                usage_counts=usage_counts,
             )
             result.extend(daily)
+            for menu in daily:
+                for recipe_id in menu.recipe_ids:
+                    usage_counts[recipe_id] = usage_counts.get(recipe_id, 0) + 1
             previous = daily[0].menu_text if daily else previous
         return result
 
@@ -124,6 +129,7 @@ def _generate_rule_based(
     recipes: list[Recipe],
     inventory: list[str] | None = None,
     child_age_months: int | None = None,
+    usage_counts: dict[str, int] | None = None,
 ) -> list[GeneratedMenu]:
     """レシピマスタからルールベースで献立を選定する。
 
@@ -132,6 +138,7 @@ def _generate_rule_based(
     在庫がある食材を使うレシピを優先的に選ぶ。
     """
     inventory = inventory or []
+    usage_counts = usage_counts or {}
     inventory_lower = {inv.lower() for inv in inventory}
     allergens = [a.lower() for a in allergies + preferences]
     nursery_text = " ".join(nursery_menus)
@@ -161,7 +168,10 @@ def _generate_rule_based(
             continue
         score = _uses_inventory(main)
         scored_mains.append((score, main))
-    scored_mains.sort(key=lambda x: (bool(main_groups(x[1]) & lunch_ingredients), -x[0]))
+    scored_mains.sort(key=lambda x: (
+        bool(main_groups(x[1]) & lunch_ingredients),
+        usage_counts.get(x[1].id, 0), -x[0],
+    ))
 
     selected: list[list[Recipe]] = []
     for _, main in scored_mains:
@@ -172,14 +182,14 @@ def _generate_rule_based(
         combo = [main]
         cuisine = getattr(main, "cuisine", "和") or "和"
         same_soup = [s for s in soups if (getattr(s, "cuisine", "和") or "和") == cuisine]
-        soup_options = same_soup or soups
+        soup_options = sorted(same_soup or soups, key=lambda s: usage_counts.get(s.id, 0))
         soup = next((s for s in soup_options if not _shared_names([main.name], [s.name])), None)
         if soup:
             combo.append(soup)
         same_sides = [s for s in sides if (getattr(s, "cuisine", "和") or "和") == cuisine]
         side_options = same_sides or sides
         if side_options:
-            scored_sides = sorted(side_options, key=lambda s: -_uses_inventory(s))
+            scored_sides = sorted(side_options, key=lambda s: (usage_counts.get(s.id, 0), -_uses_inventory(s)))
             combo.append(scored_sides[len(selected) % len(scored_sides)])
         same_staples = [s for s in staples if (getattr(s, "cuisine", "和") or "和") == cuisine]
         staple_options = same_staples or staples
