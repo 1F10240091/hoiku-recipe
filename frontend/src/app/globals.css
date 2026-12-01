@@ -2007,5 +2007,10 @@ h4 {
 .menu-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 16px; }
 .menu-calendar__day { min-height: 90px; padding: 8px; border: 1px solid #d8dfd6; border-radius: 8px; background: #fff; color: #26382b; text-align: left; cursor: pointer; min-width: 0; }
 .menu-calendar__day[aria-pressed="true"] { outline: 3px solid #527d52; background: #edf5e9; }
-.menu-calendar__day span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; overflow-wrap: anywhere; }
-@media (max-width: 600px) { .menu-calendar__day { min-height: 70px; padding: 4px; } .menu-calendar__day span { font-size: 10px; -webkit-line-clamp: 2; } }
+.menu-calendar__summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; overflow-wrap: anywhere; white-space: pre-line; }
+.menu-calendar__marker { display: none; }
+@media (max-width: 600px) {
+  .menu-calendar__day { min-height: 44px; padding: 4px 2px; text-align: center; }
+  .menu-calendar__summary { display: none; }
+  .menu-calendar__marker { display: block; font-size: 8px; color: #527d52; }
+}

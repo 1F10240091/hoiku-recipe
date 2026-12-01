@@ -232,7 +232,11 @@ def _request_gemini(api_key: str, prompt: str, images: list[bytes]) -> str:
     }
     url = f"{settings.gemini_base_url.rstrip('/')}/models/{settings.gemini_model}:generateContent"
     try:
-        with httpx.Client(timeout=settings.ai_timeout_seconds) as client:
+        client = httpx.Client(timeout=settings.ai_timeout_seconds)
+    except (ImportError, RuntimeError) as exc:
+        raise AIOCRError("Gemini の通信環境を初期化できませんでした") from exc
+    try:
+        with client:
             response = client.post(url, json=payload, headers={"x-goog-api-key": api_key})
     except httpx.TimeoutException as exc:
         raise AIOCRError("Gemini の解析がタイムアウトしました") from exc

@@ -56,7 +56,7 @@ async def upload_menu(
                 status_code=504,
                 detail="Geminiの解析に時間がかかっています。画像の解像度を下げるか、PDFを数ページずつに分けて再度お試しください。",
             ) from exc
-        raise HTTPException(status_code=422, detail="献立表を解析できませんでした") from exc
+        raise HTTPException(status_code=422, detail=f"献立表を解析できませんでした。{exc}") from exc
     if preview:
         if not entries:
             raise HTTPException(status_code=422, detail="献立表から献立を抽出できませんでした")

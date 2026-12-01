@@ -213,7 +213,12 @@ export const demoApi = {
     return delay(load<NurseryMenu[]>("demo_menus", DEMO_NURSERY_MENUS));
   },
   async previewMenus(_file: File) {
-    return delay([{ date: new Date().toISOString().slice(0, 10), meal_type: "昼食（サンプル）", dishes: ["ごはん", "鶏の唐揚げ", "みそ汁"], ingredients: ["鶏肉", "米", "みそ"] }]);
+    const month = new Date().toISOString().slice(0, 7);
+    return delay([
+      { date: month + "-07", meal_type: "昼食（サンプル）", dishes: ["ごはん", "鶏の唐揚げ", "みそ汁"], ingredients: ["鶏肉", "米", "みそ"] },
+      { date: month + "-08", meal_type: "昼食（サンプル）", dishes: ["ごはん", "鮭の塩焼き", "すまし汁"], ingredients: ["米", "鮭"] },
+      { date: month + "-14", meal_type: "昼食（サンプル）", dishes: ["カレーライス", "野菜サラダ"], ingredients: ["米", "豚肉", "にんじん"] },
+    ]);
   },
   async confirmMenus(entries: import("./api").MenuDraft[]) {
     const list = load<NurseryMenu[]>("demo_menus", DEMO_NURSERY_MENUS);

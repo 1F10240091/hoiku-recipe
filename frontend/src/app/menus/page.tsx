@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppNav from "@/components/AppNav";
-import { api, type NurseryMenu, type MenuDraft } from "@/lib/api";
+import { api, isDemoMode, type NurseryMenu, type MenuDraft } from "@/lib/api";
 import { useRequireAuth } from "@/lib/useRequireAuth";
 
 export default function MenusPage() {
@@ -25,6 +25,13 @@ export default function MenusPage() {
   const monthKey = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
   const changeDraft = (index: number, patch: Partial<MenuDraft>) => setDrafts(current => current.map((item, i) => i === index ? { ...item, ...patch } : item));
   const confirmDrafts = async () => {
+    const invalid = drafts.find(draft => !draft.date || !draft.dishes.some(dish => dish.trim()));
+    if (invalid) {
+      setSelectedDate(invalid.date || "");
+      if (invalid.date) setMonth(new Date(invalid.date + "T00:00:00"));
+      setError("保存するすべての献立に日付と料理名を入力してください。");
+      return;
+    }
     setUploading(true); setError(null);
     try {
       await api.confirmMenus(drafts);
@@ -66,7 +73,11 @@ export default function MenusPage() {
     setUploadStatus("uploading");
     setError(null);
     try {
-      setDrafts(await api.previewMenus(file));
+      const result = await api.previewMenus(file);
+      setDrafts(result);
+      const first = result[0]?.date;
+      setSelectedDate(first || "");
+      if (first) setMonth(new Date(first + "T00:00:00"));
       setUploadStatus("idle");
     } catch (err) {
       setUploadStatus("idle");
@@ -193,23 +204,12 @@ export default function MenusPage() {
           </div>
         </div>
 
-        {drafts.length > 0 && <form className="card" onSubmit={e => { e.preventDefault(); void confirmDrafts(); }}>
-          <h2>読み取り結果の確認（まだ保存されていません）</h2>
-          <p>元の献立表と照らして日付・料理名・材料を確認してください。同じ日付の保存済み献立は置き換わります。</p>
-          <fieldset disabled={uploading}>
-          {drafts.map((draft, index) => <div className="card" key={index}>
-            <label className="form-field">日付<input className="input" type="date" required value={draft.date || ""} onChange={e => changeDraft(index, { date: e.target.value })} /></label>
-            {menus.some(m => m.date === draft.date) && <p role="note">この日付の献立は上書きされます。</p>}
-            <label className="form-field">食事区分<input className="input" value={draft.meal_type} onChange={e => changeDraft(index, { meal_type: e.target.value })} /></label>
-            <label className="form-field">料理名（1行に1品）<textarea className="textarea" required value={draft.dishes.join("\n")} onChange={e => changeDraft(index, { dishes: e.target.value.split("\n") })} /></label>
-            <label className="form-field">材料欄から読み取った食材（1行に1つ）<textarea className="textarea" value={draft.ingredients.join("\n")} onChange={e => changeDraft(index, { ingredients: e.target.value.split("\n") })} /></label>
-            <p className="note">材料欄がない場合は空欄です。空欄は「食材が含まれない」という意味ではありません。</p>
-            <button className="button button--secondary" type="button" onClick={() => setDrafts(items => items.filter((_, i) => i !== index))}>この日を保存対象から外す</button>
-          </div>)}
-          <button className="button" disabled={uploading}>確認した献立を保存</button>
-          <button className="button button--secondary" type="button" onClick={() => setDrafts([])}>読み取りを破棄</button>
-          </fieldset>
-        </form>}
+        {isDemoMode() && (
+          <button type="button" className="button" disabled={uploading || drafts.length > 0}
+            onClick={() => void uploadFile(new File([], "sample.png", { type: "image/png" }))}>
+            サンプルの読み取り結果を表示
+          </button>
+        )}
         <section className="card" aria-label="献立カレンダー">
           <div className="child-card-actions">
             <button className="button button--secondary" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>前月</button>
@@ -221,15 +221,43 @@ export default function MenusPage() {
             {Array.from({ length: new Date(month.getFullYear(), month.getMonth(), 1).getDay() }, (_, i) => <div key={`blank-${i}`} />)}
             {Array.from({ length: new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate() }, (_, i) => {
               const day = `${monthKey}-${String(i + 1).padStart(2, "0")}`;
-              const entries = menus.filter(m => m.date === day);
-              return <button type="button" key={day} className="menu-calendar__day" aria-pressed={selectedDate === day} aria-label={`${day} ${entries.length ? "献立あり" : "献立なし"}`} onClick={() => setSelectedDate(day)}>
-                <strong>{i + 1}</strong><span>{entries.length ? entries.map(m => m.menu_text).join(" / ") : "—"}</span>
+              const summaries = drafts.length
+                ? drafts.filter(draft => draft.date === day).flatMap(draft => draft.dishes)
+                : menus.filter(menu => menu.date === day).map(menu => menu.menu_text.replace(/・/g, "\n"));
+              return <button type="button" key={day} className="menu-calendar__day" aria-pressed={selectedDate === day} aria-label={`${day} ${summaries.length ? "献立あり" : "献立なし"}`} onClick={() => setSelectedDate(day)}>
+                <strong>{i + 1}</strong>
+                <span className="menu-calendar__summary">{summaries.length ? summaries.join("\n") : "—"}</span>
+                {summaries.length > 0 && <span className="menu-calendar__marker" aria-hidden="true">●</span>}
               </button>;
             })}
           </div>
-          <p className="note">日付を選ぶと、その日の献立の編集・削除ができます。</p>
+          <p className="note">{drafts.length ? "日付を選ぶと、読み取った献立を確認・修正できます。" : "日付を選ぶと、その日の献立の編集・削除ができます。"}</p>
         </section>
-        {loading ? (
+        {drafts.length > 0 && <form className="card" onSubmit={e => { e.preventDefault(); void confirmDrafts(); }}>
+          <h2>読み取り結果の確認（まだ保存されていません）</h2>
+          <p>元の献立表と照らして日付・料理名・材料を確認してください。同じ日付の保存済み献立は置き換わります。</p>
+          <fieldset disabled={uploading}>
+          {drafts.some(draft => !draft.date) && <button type="button" className="button button--secondary" onClick={() => setSelectedDate("")}>日付未入力の献立を確認</button>}
+          {drafts.map((draft, index) => (draft.date || "") === selectedDate && <div className="card" key={index}>
+            <label className="form-field">日付<input className="input" type="date" required value={draft.date || ""} onChange={e => {
+              const date = e.target.value;
+              changeDraft(index, { date });
+              setSelectedDate(date);
+              if (date) setMonth(new Date(date + "T00:00:00"));
+            }} /></label>
+            {menus.some(m => m.date === draft.date) && <p role="note">この日付の献立は上書きされます。</p>}
+            <label className="form-field">食事区分<input className="input" value={draft.meal_type} onChange={e => changeDraft(index, { meal_type: e.target.value })} /></label>
+            <label className="form-field">料理名（1行に1品）<textarea className="textarea" required value={draft.dishes.join("\n")} onChange={e => changeDraft(index, { dishes: e.target.value.split("\n") })} /></label>
+            <label className="form-field">材料欄から読み取った食材（1行に1つ）<textarea className="textarea" value={draft.ingredients.join("\n")} onChange={e => changeDraft(index, { ingredients: e.target.value.split("\n") })} /></label>
+            <p className="note">材料欄がない場合は空欄です。空欄は「食材が含まれない」という意味ではありません。</p>
+            <button className="button button--secondary" type="button" onClick={() => setDrafts(items => items.filter((_, i) => i !== index))}>この日を保存対象から外す</button>
+          </div>)}
+          {error && <div className="alert alert--error">{error}</div>}
+          <button className="button" disabled={uploading}>読み取った献立を保存（{drafts.length}件）</button>
+          <button className="button button--secondary" type="button" onClick={() => setDrafts([])}>読み取りを破棄</button>
+          </fieldset>
+        </form>}
+        {!drafts.length && (loading ? (
           <div className="loading">読み込み中...</div>
         ) : menus.length === 0 ? (
           <div className="card">
@@ -257,13 +285,13 @@ export default function MenusPage() {
                   <button className="button button--secondary button--sm" type="button" disabled={Boolean(savingId)} onClick={() => startEdit(menu)}>編集</button>
                   <button className="button button--danger button--sm" type="button" disabled={Boolean(savingId)} onClick={() => void deleteMenu(menu)}>削除</button>
                 </div></div>
-                <pre className="menu-entry__text">{menu.menu_text}</pre>
+                <pre className="menu-entry__text">{menu.menu_text.replace(/・/g, "\n")}</pre>
                 <p className="note">読み取り材料：{Array.isArray(menu.ingredients.foods) && menu.ingredients.foods.length ? menu.ingredients.foods.join("・") : "未登録"}</p>
               </>}
             </div>
           ))}
           </>
-        )}
+        ))}
         <div className="action-links">
           <Link href="/meal-plan" className="button">
             こんだて提案へ進む
