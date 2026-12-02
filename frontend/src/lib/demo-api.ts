@@ -503,11 +503,14 @@ export const demoApi = {
         ingredients: {
           dishes: dishes.map((r) => r!.name),
           engine: "demo",
+          child_id: childId,
           recipe_ids: dishes.map((r) => r!.id),
         },
       });
     }
-    save("demo_meals", meals);
+    const dates = new Set(meals.map(meal => meal.date));
+    const retained = load<SuggestedMeal[]>("demo_meals", []).filter(meal => meal.ingredients.child_id !== childId || !dates.has(meal.date));
+    save("demo_meals", [...meals, ...retained]);
     return delay({ meals });
   },
 

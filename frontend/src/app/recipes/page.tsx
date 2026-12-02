@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppNav from "@/components/AppNav";
+import MealCalendar from "@/components/MealCalendar";
 import LikeButton from "@/components/LikeButton";
 import {
   api,
+  type Child,
   type LikesSummary,
   type Recipe,
   type SuggestedMeal,
@@ -31,6 +33,8 @@ function formatDate(value: string): string {
 export default function RecipesPage() {
   const authReady = useRequireAuth();
   const [recipes, setRecipes] = useState<SuggestedMeal[]>([]);
+  const [children, setChildren] = useState<Child[]>([]);
+  const [childId, setChildId] = useState("");
   const [recipeMap, setRecipeMap] = useState<Record<string, Recipe>>({});
   const [likes, setLikes] = useState<LikesSummary>({ liked: [], counts: {} });
   const [loading, setLoading] = useState(true);
@@ -38,8 +42,10 @@ export default function RecipesPage() {
 
   useEffect(() => {
     if (!authReady) return;
-    Promise.all([api.listMealRecipes(), api.listRecipes(), api.listLikes()])
-      .then(([meals, master, likeSummary]) => {
+    Promise.all([api.listMealRecipes(), api.listRecipes(), api.listLikes(), api.listChildren()])
+      .then(([meals, master, likeSummary, profiles]) => {
+        setChildren(profiles);
+        setChildId(profiles[0]?.id ?? "");
         setRecipes(meals);
         setRecipeMap(Object.fromEntries(master.map((r) => [r.id, r])));
         setLikes(likeSummary);
@@ -51,6 +57,10 @@ export default function RecipesPage() {
       })
       .finally(() => setLoading(false));
   }, [authReady]);
+
+  const profileIds = new Set(children.map(child => child.id));
+  const owner = (meal: SuggestedMeal) => profileIds.has(String(meal.ingredients.child_id)) ? String(meal.ingredients.child_id) : "";
+  const visible = recipes.filter(meal => owner(meal) === childId);
 
   const isLiked = (mealId: string, recipeId: string) =>
     likes.liked.some(
@@ -82,11 +92,15 @@ export default function RecipesPage() {
       <div className="container" style={{ paddingBottom: 80 }}>
         <div className="page-header">
           <p className="page-header__en">MENU LOG</p>
-          <h1 className="page-header__title">レシピ・買い物リスト</h1>
+          <h1 className="page-header__title">提案の記録</h1>
           <p className="page-header__subtitle">
             提案された献立の詳細を確認できます。各料理の「喜んだ」ボタンで、子どもが気に入った料理を記録できます。
           </p>
         </div>
+        {!loading && <label>お子さん <select value={childId} onChange={event => setChildId(event.target.value)}>
+          {children.map(child => <option key={child.id} value={child.id}>{child.name}</option>)}
+          {(recipes.some(meal => !owner(meal)) || !children.length) && <option value="">子ども未指定の記録</option>}
+        </select></label>}
         {error && (
           <div className="card" role="alert">
             <p>{error}</p>
@@ -94,7 +108,7 @@ export default function RecipesPage() {
         )}
         {loading ? (
           <div className="loading">読み込み中...</div>
-        ) : recipes.length === 0 ? (
+        ) : visible.length === 0 ? (
           <div className="card">
             <p className="card__text">まだ提案された献立がありません。</p>
             <Link href="/meal-plan" className="button">
@@ -102,7 +116,7 @@ export default function RecipesPage() {
             </Link>
           </div>
         ) : (
-          recipes.map((meal) => {
+          <MealCalendar key={childId} meals={visible}>{(meal) => {
             const recipeIds =
               (meal.ingredients.recipe_ids as string[] | undefined) ?? [];
             const dishNames =
@@ -163,7 +177,7 @@ export default function RecipesPage() {
                 )}
               </div>
             );
-          })
+          }}</MealCalendar>
         )}
       </div>
     </main>

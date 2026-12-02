@@ -6,6 +6,7 @@ import { useMutation } from "@/lib/useMutation";
 import MutationStatus from "@/components/MutationStatus";
 import AllergyScope from "@/components/AllergyScope";
 import AppNav from "@/components/AppNav";
+import MealCalendar from "@/components/MealCalendar";
 import LikeButton from "@/components/LikeButton";
 import {
   api,
@@ -250,7 +251,7 @@ export default function MealPlanPage() {
               )}
             </div>
             <div className="meal-plan-days">
-              {mealPlan.meals.map((meal) => {
+              <MealCalendar key={mealPlan.meals[0].id} meals={mealPlan.meals}>{(meal) => {
                 const recipeIds =
                   (meal.ingredients.recipe_ids as string[] | undefined) ?? [];
                 const dishNames =
@@ -303,14 +304,14 @@ export default function MealPlanPage() {
                     })}
                   </section>
                 );
-              })}
+              }}</MealCalendar>
             </div>
             <p className="note" style={{ marginTop: 12, fontSize: 14 }}>
               登録レシピからの自動提案です。食材表示と調理方法を確認し、お子さんに合う量や形に調整してください。
             </p>
             <div className="action-links" style={{ marginTop: 16, display: "flex", gap: 12, flexWrap: "wrap" }}>
               <Link href="/recipes" className="button">
-                レシピ・買い物リストを見る
+                提案の記録を見る
               </Link>
               <Link href="/shopping" className="button button--secondary">
                 買い物メモを確認・編集

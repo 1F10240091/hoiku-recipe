@@ -61,6 +61,13 @@ def test_regeneration_replaces_days_instead_of_duplicating(auth_client):
     assert first.status_code == second.status_code == 201
     assert [m['id'] for m in first.json()['meals']] == [m['id'] for m in second.json()['meals']]
     assert len(auth_client.get("/api/v1/recipes").json()) == 3
+    sibling = auth_client.post("/api/v1/children", json={"name": "sibling"}).json()
+    response = auth_client.post("/api/v1/recipes/generate", json={**payload, "child_id": sibling["id"]})
+    assert response.status_code == 201
+    history = auth_client.get("/api/v1/recipes").json()
+    assert len(history) == 6
+    for profile in (child, sibling):
+        assert len({meal["date"] for meal in history if meal["ingredients"]["child_id"] == profile["id"]}) == 3
 
 
 @pytest.mark.parametrize('allergy,target', [('鮭','サーモン'), ('たまご','卵'), ('乳','チーズ'), ('ピーナッツ','落花生'), ('ゴマ','ごま油')])

@@ -54,7 +54,7 @@ def generate_recipe(
     # 前日の夕食を取得（週の境目をまたぐ場合も重複を避けるため開始日前日の献立を探す）
     yesterday = (
         db.query(SuggestedMeal)
-        .filter(SuggestedMeal.user_id == user.id, SuggestedMeal.date < payload.menu_date)
+        .filter(SuggestedMeal.user_id == user.id, SuggestedMeal.ingredients["child_id"].as_string() == child.id, SuggestedMeal.date < payload.menu_date)
         .order_by(SuggestedMeal.date.desc())
         .first()
     )
@@ -86,11 +86,11 @@ def generate_recipe(
     meals: list[SuggestedMeal] = []
     for menu in generated:
         recipe_ids = list(menu.recipe_ids)
-        ingredients = {"dishes": menu.dishes, "engine": menu.engine, "recipe_ids": recipe_ids}
+        ingredients = {"child_id": child.id, "dishes": menu.dishes, "engine": menu.engine, "recipe_ids": recipe_ids}
         # 以前の空提案が同じ日付にある場合は、再生成結果で補完する。
         existing = (
             db.query(SuggestedMeal)
-            .filter(SuggestedMeal.user_id == user.id, SuggestedMeal.date == menu.date)
+            .filter(SuggestedMeal.user_id == user.id, SuggestedMeal.ingredients["child_id"].as_string() == child.id, SuggestedMeal.date == menu.date)
             .first()
         )
         if existing is not None:
