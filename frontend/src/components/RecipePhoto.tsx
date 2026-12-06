@@ -6,11 +6,14 @@ import RecipeIllustration from "./RecipeIllustration";
 
 import catalogPhotos from "@/lib/recipe-photos.json";
 
+import recordPhotos from "@/lib/recipe-photos-by-id.json";
+
+const photosById = new Map(Object.entries(recordPhotos));
 const photosByName = new Map(Object.entries(catalogPhotos));
 
 export default function RecipePhoto({ recipe }: { recipe: Recipe }) {
   const [photo, setPhoto] = useState<{ id: string; url: string } | null>(null);
-  const catalogPhoto = recipe.is_official && photosByName.get(recipe.name);
+  const catalogPhoto = photosById.get(recipe.id) ?? (recipe.is_official && photosByName.get(recipe.name));
   useEffect(() => {
     if (catalogPhoto || !recipe.has_image) return;
     let active = true;
