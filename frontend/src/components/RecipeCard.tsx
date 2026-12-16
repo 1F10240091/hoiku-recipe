@@ -14,7 +14,7 @@ const MEAL_TYPE_LABELS: Record<string, string> = {
   staple: "主食",
 };
 
-export default function RecipeCard({ recipe }: { recipe: Recipe }) {
+export default function RecipeCard({ recipe, search }: { recipe: Recipe; search?: string }) {
   const [favorite, setFavorite] = useState(Boolean(recipe.is_favorite));
   const [busy, setBusy] = useState(false);
   const [favoriteError, setFavoriteError] = useState("");
@@ -62,7 +62,7 @@ export default function RecipeCard({ recipe }: { recipe: Recipe }) {
           <li>{ingredientNames}</li>
         </ul>
       )}
-      <Link href={`/recipe-master/${recipe.id}`} className="recipe-card__link">
+      <Link href={{ pathname: "/recipe-master/" + recipe.id, query: search === undefined ? { from: "my-recipes" } : { search } }} className="recipe-card__link" aria-label={recipe.name + "のレシピを見る"}>
         レシピを見る →
       </Link>
     </article>

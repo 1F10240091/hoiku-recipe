@@ -110,7 +110,7 @@ h3 {
 .legal-page__inner {
   max-width: 760px;
   margin: 0 auto;
-  padding: 32px;
+  padding: clamp(18px, 4vw, 32px);
   border: 1px solid var(--color-line);
   border-radius: 18px;
   background: var(--color-card);
@@ -118,6 +118,8 @@ h3 {
 
 .legal-page__inner h1 {
   margin: 22px 0 6px;
+  font-size: clamp(22px, 5vw, 30px);
+  text-wrap: balance;
 }
 
 .legal-page__inner h2 {
@@ -763,7 +765,7 @@ h3 {
 
   border: 3px solid #fff;
   outline: 2px solid var(--color-line);
-  padding: 36px 30px 28px;
+  padding: 30px clamp(17px, 4vw, 30px) 26px;
   position: relative;
   text-align: center;
 }
@@ -1826,7 +1828,7 @@ h4 {
     min-width: 0;
     min-height: 54px;
     padding-inline: 1px;
-    font-size: clamp(8px, 2.4vw, 10px);
+    font-size: clamp(9px, 2.6vw, 11px);
   }
 
   .app-bottom-nav__link span {
@@ -2004,13 +2006,60 @@ h4 {
 
 .ingredient-browser__related { font-size: 11px; line-height: 1.6; color: #8a6344; }
 
-.menu-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 16px; }
-.menu-calendar__day { min-height: 90px; padding: 8px; border: 1px solid #d8dfd6; border-radius: 8px; background: #fff; color: #26382b; text-align: left; cursor: pointer; min-width: 0; }
-.menu-calendar__day[aria-pressed="true"] { outline: 3px solid #527d52; background: #edf5e9; }
-.menu-calendar__summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; overflow-wrap: anywhere; white-space: pre-line; }
-.menu-calendar__marker { display: none; }
+/* Shared controls and narrow layouts */
+.auth-label, .password-heading {
+  text-align: left;
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: -10px;
+}
+.password-heading, .inventory-heading, .history-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.password-heading button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: #a42b49;
+  padding: 8px;
+  cursor: pointer;
+}
+.auth-card__title { margin: 14px 0 22px; }
+.auth-card .form-field__hint { margin: 0; text-align: left; line-height: 1.65; }
+.inventory-heading { margin-bottom: 14px; }
+.history-child { justify-content: flex-start; font-weight: 700; }
+.history-child .select { width: min(100%, 20rem); }
+.stock-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; margin-bottom: 16px; }
+.stock-form .input { min-width: 0; }
+.list__item > :first-child, .dish-row__main, .recipe-card h3, .card h1, .card p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.list__item > button { flex-shrink: 0; }
+.recipe-card__header { flex-wrap: wrap; }
+.recipe-detail__instructions li { padding-inline-start: 6px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.recipe-detail__instructions li::marker { color: #a42b49; font-weight: bold; }
+.site-footer a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+.menu-drop-zone[aria-disabled="true"] { cursor: default; }
+#page-content, #my-list { scroll-margin-top: 84px; }
+@media (max-width: 792px) {
+  #main-content:has(.app-bottom-nav) + .site-footer { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .main :is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="file"]) { font-size: 16px; }
+  .main :is(.button, .favorite-toggle, .pagination button) { min-height: 44px; }
+  .favorite-toggle { min-width: 44px; }
+  .app-bottom-nav__link span { letter-spacing: 0; }
+  .card { min-width: 0; }
+  .site-footer { padding-inline: 12px; gap: 14px; }
+}
 @media (max-width: 600px) {
-  .menu-calendar__day { min-height: 44px; padding: 4px 2px; text-align: center; }
-  .menu-calendar__summary { display: none; }
-  .menu-calendar__marker { display: block; font-size: 8px; color: #527d52; }
+  .stock-form { grid-template-columns: minmax(0, 1fr); }
+  .inventory-heading { align-items: flex-start; }
+  .meal-plan-days .card, .card .meal-plan-day { padding-inline: 12px; }
+  .legal-page { padding: 22px 14px; }
+  .legal-page__inner p { overflow-wrap: anywhere; line-height: 1.8; }
+  .auth-page { padding: 28px 16px; }
 }

@@ -1,0 +1,30 @@
+.sample { max-width: 940px; margin: auto; padding: 28px 5% 48px; line-height: 1.8; background: #fffaf3; }
+.sample > a:first-child { color: #a22f4b; font-weight: bold; }
+.sample h1 { font-size: clamp(22px, 4vw, 32px); }
+.sample h2 { font-size: 21px; margin: 0 0 10px; }
+.sample p { margin: 6px 0; }
+.panel { margin: 18px 0 30px; background: white; border: 1px solid #e5d5c6; border-radius: 18px; padding: clamp(16px, 3vw, 28px); }
+.controls, .dish, .week { display: grid; gap: 14px; }
+.controls { grid-template-columns: 1fr 1fr; }
+.sample select { display: block; font: inherit; background: #fff; color: inherit; padding: 7px 12px; width: 100%; border: 1px solid #b59e8c; border-radius: 10px; }
+.panel fieldset { border: none; padding: 0; margin: 15px 0 0; min-width: 0; }
+.panel fieldset label { display: inline-flex; align-items: center; min-height: 44px; margin-right: 14px; gap: 6px; }
+.panel input { width: 18px; height: 18px; accent-color: #ab3452; }
+.week { grid-template-columns: repeat(7,1fr); gap: 6px; }
+.sample button { background: white; border: 1px solid #d6b9a3; border-radius: 12px; font: inherit; font-size: 14px; color: inherit; padding: 8px; cursor: pointer; }
+.week b { display: block; }
+.week [aria-pressed=true], .sample .next { background: #ac304c; color: white; border-color: #ac304c; }
+.sample .next { padding: 10px 16px; margin-top: 8px; }
+.dish { grid-template-columns: 40% 1fr; align-items: center; margin: 22px 0; gap: 24px; }
+.dish img { width: 100%; height: auto; border-radius: 14px; }
+.panel ul { columns: 2; padding-left: 22px; }
+.panel li { break-inside: avoid; }
+.sample h3 { border-top: 1px solid #eaded1; padding-top: 18px; margin-bottom: 4px; }
+@media(max-width: 680px) {
+  .dish, .controls { grid-template-columns: 1fr; }
+  .week b { display: inline; margin-right: 6px; }
+  .week button { padding: 8px 4px; min-height: 44px; }
+  .week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel ul { columns: 1; }
+  .dish img { aspect-ratio: 1.5; object-fit: cover; }
+}

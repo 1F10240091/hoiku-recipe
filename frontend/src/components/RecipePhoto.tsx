@@ -32,5 +32,5 @@ export default function RecipePhoto({ recipe }: { recipe: Recipe }) {
   if (!recipe.has_image || photo?.id !== recipe.id) return <RecipeIllustration recipe={recipe} />;
   // Authenticated blob URLs cannot be fetched by the Next.js image optimizer.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="recipe-photo" src={photo.url} alt={`${recipe.name}縺ｮ蜀咏悄`} />;
+  return <img className="recipe-photo" src={photo.url} alt={`${recipe.name}の写真`} />;
 }

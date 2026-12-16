@@ -1,6 +1,7 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import AppNav from "@/components/AppNav";
 import { api, type Recipe } from "@/lib/api";
@@ -13,38 +14,46 @@ const MEAL_TYPE_LABELS: Record<string, string> = {
   staple: "主食",
 };
 
-export default function RecipeDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
+export default function RecipeDetailPage() {
+  return <Suspense fallback={<p role="status">読み込み中…</p>}><RecipeDetail /></Suspense>;
+}
+
+function RecipeDetail() {
+  const { id } = useParams<{ id: string }>();
+  const params = useSearchParams();
+  const query = params.get("search");
+  const fromMine = params.get("from") === "my-recipes";
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setRecipe(null);
     api
       .getRecipe(id)
-      .then(setRecipe)
+      .then(data => { if (active) setRecipe(data); })
       .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : "レシピの取得に失敗しました"),
+        active && setError(e instanceof Error ? e.message : "レシピの取得に失敗しました"),
       )
-      .finally(() => setLoading(false));
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [id]);
 
   return (
     <main className="main">
       <AppNav />
-      <div className="container" style={{ paddingBottom: 80 }}>
+      <div id="page-content" tabIndex={-1} className="container" style={{ paddingBottom: 80 }}>
         <div className="page-header">
           <p className="page-header__en">RECIPE</p>
           <p style={{ marginBottom: 16 }}>
             <Link
-              href="/recipe-search"
+              href={fromMine ? "/my-recipes#my-list" : query ? "/recipe-search?" + query : "/recipe-search"}
               style={{ color: "var(--color-pink-deep)", fontWeight: "bold" }}
             >
-              ← レシピ検索に戻る
+              ← {fromMine ? "マイレシピに戻る" : "レシピ検索に戻る"}
             </Link>
           </p>
         </div>
@@ -108,7 +117,7 @@ export default function RecipeDetailPage({
                       .split(/\n+/)
                       .filter((s) => s.trim())
                       .map((step, i) => (
-                        <li key={i}>{step}</li>
+                        <li key={i}>{step.replace(/^\s*\d+[.．、]\s*/, "")}</li>
                       ))}
                   </ol>
                 </div>

@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import AppNav from "@/components/AppNav";
 import SearchBar from "@/components/SearchBar";
 import RecipeList from "@/components/RecipeList";
@@ -18,6 +18,9 @@ const CATEGORIES = [
 
 function RecipeSearchInner() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const [pendingQuery, setPendingQuery] = useState<string | null>(null);
+  useEffect(() => setPendingQuery(null), [searchParams]);
   const authReady = useRequireAuth();
   const [result, setResult] = useState<RecipeSearchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,8 +69,15 @@ function RecipeSearchInner() {
 
   const mealType = searchParams.get("meal_type") ?? "";
   const sort = searchParams.get("sort") === "liked" ? "liked" : searchParams.get("sort") === "name" ? "name" : "relevance";
+  const categoryHref = (value: string) => {
+    const params = new URLSearchParams(pendingQuery ?? searchParams.toString());
+    if (value) params.set("meal_type", value);
+    else params.delete("meal_type");
+    params.delete("page");
+    return "/recipe-search" + (params.size ? "?" + params.toString() : "");
+  };
   const sortHref = (value: "relevance" | "name" | "liked") => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(pendingQuery ?? searchParams.toString());
     if (value === "relevance") params.delete("sort");
     else params.set("sort", value);
     params.delete("page");
@@ -84,20 +94,19 @@ function RecipeSearchInner() {
   return (
     <main className="main">
       <AppNav />
-      <div className="container" style={{ paddingBottom: 80 }}>
+      <div id="page-content" tabIndex={-1} className="container" style={{ paddingBottom: 80 }}>
         <section className="home-hero" aria-labelledby="home-title">
           <p className="home-hero__en">RECIPE SEARCH</p>
           <h1 className="home-hero__title" id="home-title">
             きょうの ごはん、さがそう。
           </h1>
           <p className="home-hero__lead">
-            保育園で人気のレシピを、カテゴリ・材料・調理時間から探せます。
-            きょうの献立づくりに、ぴったりの一品をどうぞ。
+            料理名や材料、調理時間から、今日の一品を探せます。
           </p>
           <ul className="home-cats" aria-label="カテゴリから探す">
             <li>
               <Link
-                href="/recipe-search"
+                href={categoryHref("")}
                 className={`home-cat home-cat--all${mealType ? "" : " home-cat--active"}`}
                 aria-current={mealType ? undefined : "true"}
               >
@@ -107,7 +116,7 @@ function RecipeSearchInner() {
             {CATEGORIES.map((c) => (
               <li key={c.value}>
                 <Link
-                  href={`/recipe-search?meal_type=${c.value}`}
+                  href={categoryHref(c.value)}
                   className={`home-cat home-cat--${c.value}${mealType === c.value ? " home-cat--active" : ""}`}
                   aria-current={mealType === c.value ? "true" : undefined}
                 >
@@ -126,6 +135,13 @@ function RecipeSearchInner() {
           </div>
         </section>
         <SearchBar
+          onSubmitQuery={(params) => {
+            if (sort !== "relevance") params.set("sort", sort);
+            const query = params.toString();
+            setPendingQuery(query);
+            router.push(query ? "/recipe-search?" + query : "/recipe-search");
+          }}
+          key={searchParams.toString()}
           initial={{
             keyword: searchParams.get("keyword") ?? undefined,
             meal_type: searchParams.get("meal_type") ?? undefined,
@@ -145,7 +161,7 @@ function RecipeSearchInner() {
             <p>読み込み中...</p>
           </div>
         )}
-        {result && !loading && (
+        {result && !error && !loading && (
           <>
             <h2 className="home-section-title">
               {filtered ? "検索結果" : "おすすめのレシピ"}

@@ -50,7 +50,15 @@ async function request<T>(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${baseUrl}${path}`, { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(baseUrl + path, { ...options, headers });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error("サーバーに接続できません。通信環境を確認して、もう一度お試しください。");
+    }
+    throw error;
+  }
   if (!res.ok) {
     const body = await res.text();
 

@@ -8,11 +8,14 @@ import { api } from "@/lib/api";
 export default function RegisterPage() {
   const router = useRouter();
   const [username, setUsername] = useState("");
+  const [pending, setPending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (pending) return;
     setError(null);
     if (!username.trim()) {
       setError("ユーザーネームを入力してください");
@@ -25,11 +28,13 @@ export default function RegisterPage() {
       );
       return;
     }
+    setPending(true);
     try {
       const res = await api.register(username.trim(), password);
       localStorage.setItem("token", res.access_token);
       router.push("/dashboard");
     } catch (err) {
+      setPending(false);
       setError(err instanceof Error ? err.message : "登録に失敗しました");
     }
   };
@@ -37,13 +42,14 @@ export default function RegisterPage() {
   return (
     <main className="auth-page">
       <div className="auth-card">
-        <p className="auth-card__en">SIGN UP</p>
+        <Link className="legal-page__back" href="/">← ほいくレシピ</Link>
         <h1 className="auth-card__title">新規登録</h1>
         <form
           onSubmit={handleSubmit}
           style={{ display: "flex", flexDirection: "column", gap: 16 }}
         >
-          <input
+          <label className="auth-label" htmlFor="username">ユーザーネーム</label>
+          <input id="username" autoComplete="username"
             type="text"
             placeholder="ユーザーネーム（1〜30文字）"
             aria-label="ユーザーネーム"
@@ -53,8 +59,14 @@ export default function RegisterPage() {
             maxLength={30}
             className="input"
           />
-          <input
-            type="password"
+          <div className="password-heading">
+            <label htmlFor="password">パスワード</label>
+            <button type="button" aria-controls="password" onClick={() => setShowPassword(value => !value)}>
+              {showPassword ? "隠す" : "表示"}
+            </button>
+          </div>
+          <input id="password" autoComplete="new-password"
+            type={showPassword ? "text" : "password"}
             placeholder="パスワード"
             aria-label="パスワード"
             value={password}
@@ -65,9 +77,9 @@ export default function RegisterPage() {
           <p className="form-field__hint">
             パスワードは8文字以上で、英字と数字をそれぞれ1文字以上含めてください。
           </p>
-          {error && <div className="alert alert--error">{error}</div>}
-          <button type="submit" className="button button--full">
-            登録する
+          {error && <div className="alert alert--error" role="alert">{error}</div>}
+          <button type="submit" className="button button--full" disabled={pending}>
+            {pending ? "登録中…" : "登録する"}
           </button>
         </form>
         <p className="auth-card__footer">

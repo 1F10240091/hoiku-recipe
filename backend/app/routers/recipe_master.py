@@ -223,8 +223,17 @@ def update_recipe(
         recipe.ingredients = [i.model_dump() for i in payload.ingredients]
     if payload.instructions is not None:
         recipe.instructions = payload.instructions
-    if payload.cook_time_minutes is not None:
+    if "cook_time_minutes" in payload.model_fields_set:
         recipe.cook_time_minutes = payload.cook_time_minutes
+    if "image_data" in payload.model_fields_set:
+        if payload.image_data is None:
+            recipe.photo = None
+        else:
+            data = normalize_photo(payload.image_data)
+            if recipe.photo is None:
+                recipe.photo = RecipePhoto(data=data)
+            else:
+                recipe.photo.data = data
     if payload.cuisine is not None:
         recipe.cuisine = payload.cuisine
     if payload.age_min_months is not None:

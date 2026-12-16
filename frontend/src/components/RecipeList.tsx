@@ -22,6 +22,7 @@ export default function RecipeList({ result }: RecipeListProps) {
     return (
       <div className="card">
         <p>条件に一致するレシピが見つかりませんでした。</p>
+        <button className="button button--secondary" onClick={() => router.push("/recipe-search")}>検索条件をクリア</button>
       </div>
     );
   }
@@ -33,7 +34,7 @@ export default function RecipeList({ result }: RecipeListProps) {
       </p>
       <div className="recipe-grid">
         {result.recipes.map((recipe) => (
-          <RecipeCard key={recipe.id} recipe={recipe} />
+          <RecipeCard key={recipe.id} recipe={recipe} search={searchParams.toString()} />
         ))}
       </div>
       {result.total_pages > 1 && (

@@ -22,7 +22,7 @@ const MEAL_TYPE_LABELS: Record<string, string> = {
 };
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("ja-JP", {
+  return new Date(value + "T00:00:00").toLocaleDateString("ja-JP", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -45,7 +45,8 @@ export default function RecipesPage() {
     Promise.all([api.listMealRecipes(), api.listRecipes(), api.listLikes(), api.listChildren()])
       .then(([meals, master, likeSummary, profiles]) => {
         setChildren(profiles);
-        setChildId(profiles[0]?.id ?? "");
+        const requested = new URLSearchParams(window.location.search).get("child");
+        setChildId(profiles.find(profile => profile.id === requested)?.id ?? profiles[0]?.id ?? "");
         setRecipes(meals);
         setRecipeMap(Object.fromEntries(master.map((r) => [r.id, r])));
         setLikes(likeSummary);
@@ -89,7 +90,7 @@ export default function RecipesPage() {
   return (
     <main className="main">
       <AppNav />
-      <div className="container" style={{ paddingBottom: 80 }}>
+      <div id="page-content" tabIndex={-1} className="container" style={{ paddingBottom: 80 }}>
         <div className="page-header">
           <p className="page-header__en">MENU LOG</p>
           <h1 className="page-header__title">提案の記録</h1>
@@ -97,7 +98,7 @@ export default function RecipesPage() {
             提案された献立の詳細を確認できます。各料理の「喜んだ」ボタンで、子どもが気に入った料理を記録できます。
           </p>
         </div>
-        {!loading && <label>お子さん <select value={childId} onChange={event => setChildId(event.target.value)}>
+        {!loading && !error && <label className="history-child">お子さん <select className="select" value={childId} onChange={event => setChildId(event.target.value)}>
           {children.map(child => <option key={child.id} value={child.id}>{child.name}</option>)}
           {(recipes.some(meal => !owner(meal)) || !children.length) && <option value="">子ども未指定の記録</option>}
         </select></label>}
@@ -106,12 +107,12 @@ export default function RecipesPage() {
             <p>{error}</p>
           </div>
         )}
-        {loading ? (
+        {error ? null : loading ? (
           <div className="loading">読み込み中...</div>
         ) : visible.length === 0 ? (
           <div className="card">
             <p className="card__text">まだ提案された献立がありません。</p>
-            <Link href="/meal-plan" className="button">
+            <Link href={childId ? "/meal-plan?child=" + encodeURIComponent(childId) : "/meal-plan"} className="button">
               献立を作成する
             </Link>
           </div>

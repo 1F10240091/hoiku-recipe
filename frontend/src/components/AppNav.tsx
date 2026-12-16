@@ -121,7 +121,7 @@ const NAV_ITEMS = [
   {
     href: "/my-recipes",
     label: "マイレシピ",
-    short: "マイレシピ",
+    short: "マイ料理",
     icon: IconDocument,
   },
   {
@@ -149,14 +149,14 @@ const NAV_ITEMS = [
     icon: IconCart,
   },
 ];
-const PROFILE_ITEM = { href: "/dashboard", label: "プロフィール", short: "プロフィール", icon: IconProfile };
+const PROFILE_ITEM = { href: "/dashboard", label: "プロフィール", short: "設定", icon: IconProfile };
 
 export default function AppNav() {
   const pathname = usePathname();
 
   return (
     <>
-      <a href="#main-content" className="skip-link">
+      <a href="#page-content" className="skip-link">
         メインコンテンツへスキップ
       </a>
       <nav className="app-nav" aria-label="メインナビゲーション">
@@ -166,7 +166,7 @@ export default function AppNav() {
           </Link>
           <ul className="app-nav__list">
             {NAV_ITEMS.map((item) => {
-              const active = pathname.startsWith(item.href);
+              const active = pathname.startsWith(item.href) || (item.href === "/recipe-search" && pathname.startsWith("/recipe-master/"));
               return (
                 <li key={item.href}>
                   <Link
@@ -196,11 +196,12 @@ export default function AppNav() {
         aria-label="メインナビゲーション（モバイル）"
       >
         {[...NAV_ITEMS, PROFILE_ITEM].map((item) => {
-          const active = pathname.startsWith(item.href);
+          const active = pathname.startsWith(item.href) || (item.href === "/recipe-search" && pathname.startsWith("/recipe-master/"));
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
+              aria-label={item.label}
               href={item.href}
               className={`app-bottom-nav__link${active ? " app-bottom-nav__link--active" : ""}`}
               aria-current={active ? "page" : undefined}

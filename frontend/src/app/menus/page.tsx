@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import MenuMonth from "@/components/MenuMonth";
 import AppNav from "@/components/AppNav";
 import { api, isDemoMode, type NurseryMenu, type MenuDraft } from "@/lib/api";
 import { useRequireAuth } from "@/lib/useRequireAuth";
@@ -117,6 +118,8 @@ export default function MenusPage() {
     try {
       const updated = await api.updateMenu(menuId, { date: editDate, menu_text: editText.trim(), foods: editFoods.split("\n").map(s => s.trim()).filter(Boolean) });
       setMenus((current) => current.map((menu) => menu.id === menuId ? updated : menu).sort((a, b) => a.date.localeCompare(b.date)));
+      setSelectedDate(updated.date);
+      setMonth(new Date(updated.date + "T00:00:00"));
       setEditingId(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "献立の保存に失敗しました");
@@ -143,7 +146,7 @@ export default function MenusPage() {
   return (
     <main className="main">
       <AppNav />
-      <div className="container" style={{ paddingBottom: 80 }}>
+      <div id="page-content" tabIndex={-1} className="container" style={{ paddingBottom: 80 }}>
         <div className="page-header">
           <p className="page-header__en">MENU SCAN</p>
           <h1 className="page-header__title">献立表の取り込み</h1>
@@ -163,13 +166,13 @@ export default function MenusPage() {
           }}
           onDrop={handleDrop}
         >
-          <label className="menu-drop-zone" htmlFor="menu-file-input" aria-disabled={uploading}>
+          <label className="menu-drop-zone" htmlFor="menu-file-input" aria-disabled={uploading || drafts.length > 0}>
             <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
               <path d="M13 34h23a8 8 0 0 0 .6-16 13 13 0 0 0-24.8 3A6.5 6.5 0 0 0 13 34Z" />
               <path d="M24 30V19m-5 5 5-5 5 5" />
             </svg>
             <span className="menu-drop-zone__title">{uploading ? "解析中…" : "献立表をアップロード"}</span>
-            <span className="menu-drop-zone__hint">またはクリックしてファイルを選択</span>
+            <span className="menu-drop-zone__hint">{drafts.length ? "確認中の献立を保存または破棄すると、次のファイルを選べます。" : "タップまたはドラッグでファイルを選択"}</span>
             <span className="menu-drop-zone__formats">PDF・PNG・JPEG・WebP（4MB以下）</span>
             <input
               id="menu-file-input"
@@ -177,7 +180,7 @@ export default function MenusPage() {
               accept=".pdf,image/png,image/jpeg,image/webp"
               onChange={handleUpload}
               disabled={uploading || drafts.length > 0}
-              hidden
+              className="sr-only"
             />
           </label>
           <div className="menu-upload-details">
@@ -200,7 +203,7 @@ export default function MenusPage() {
           {uploadStatus === "saved" && (
             <div className="alert alert--success">献立表を解析して保存しました。</div>
           )}
-          {error && <div className="alert alert--error">{error}</div>}
+          {error && <div className="alert alert--error" role="alert">{error}</div>}
           </div>
         </div>
 
@@ -211,27 +214,19 @@ export default function MenusPage() {
           </button>
         )}
         <section className="card" aria-label="献立カレンダー">
-          <div className="child-card-actions">
-            <button className="button button--secondary" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>前月</button>
-            <h2>{month.getFullYear()}年{month.getMonth() + 1}月</h2>
-            <button className="button button--secondary" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>翌月</button>
-          </div>
-          <div className="menu-calendar">
-            {["日", "月", "火", "水", "木", "金", "土"].map(day => <div key={day}>{day}</div>)}
-            {Array.from({ length: new Date(month.getFullYear(), month.getMonth(), 1).getDay() }, (_, i) => <div key={`blank-${i}`} />)}
-            {Array.from({ length: new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate() }, (_, i) => {
-              const day = `${monthKey}-${String(i + 1).padStart(2, "0")}`;
-              const summaries = drafts.length
-                ? drafts.filter(draft => draft.date === day).flatMap(draft => draft.dishes)
-                : menus.filter(menu => menu.date === day).map(menu => menu.menu_text.replace(/・/g, "\n"));
-              return <button type="button" key={day} className="menu-calendar__day" aria-pressed={selectedDate === day} aria-label={`${day} ${summaries.length ? "献立あり" : "献立なし"}`} onClick={() => setSelectedDate(day)}>
-                <strong>{i + 1}</strong>
-                <span className="menu-calendar__summary">{summaries.length ? summaries.join("\n") : "—"}</span>
-                {summaries.length > 0 && <span className="menu-calendar__marker" aria-hidden="true">●</span>}
-              </button>;
-            })}
-          </div>
-          <p className="note">{drafts.length ? "日付を選ぶと、読み取った献立を確認・修正できます。" : "日付を選ぶと、その日の献立の編集・削除ができます。"}</p>
+          {!loading && <MenuMonth
+            month={monthKey}
+            selected={selectedDate}
+            kind={drafts.length ? "draft" : "lunch"}
+            entries={drafts.length ? drafts : menus.map(menu => ({
+              date: menu.date,
+              dishes: menu.menu_text.split(/[・\n]/).filter(Boolean),
+            }))}
+            onSelect={day => {
+              setSelectedDate(day);
+              setMonth(new Date(day + "T00:00:00"));
+            }}
+          />}
         </section>
         {drafts.length > 0 && <form className="card" onSubmit={e => { e.preventDefault(); void confirmDrafts(); }}>
           <h2>読み取り結果の確認（まだ保存されていません）</h2>
@@ -252,7 +247,7 @@ export default function MenusPage() {
             <p className="note">材料欄がない場合は空欄です。空欄は「食材が含まれない」という意味ではありません。</p>
             <button className="button button--secondary" type="button" onClick={() => setDrafts(items => items.filter((_, i) => i !== index))}>この日を保存対象から外す</button>
           </div>)}
-          {error && <div className="alert alert--error">{error}</div>}
+          {error && <div className="alert alert--error" role="alert">{error}</div>}
           <button className="button" disabled={uploading}>読み取った献立を保存（{drafts.length}件）</button>
           <button className="button button--secondary" type="button" onClick={() => setDrafts([])}>読み取りを破棄</button>
           </fieldset>
@@ -269,7 +264,7 @@ export default function MenusPage() {
           <>
             <p className="section-caption">保存済みの献立（{menus.length}件）</p>
           {!selectedDate && <p>カレンダーから日付を選んでください。</p>}
-          {selectedDate && !menus.some(m => m.date === selectedDate) && <p>{selectedDate} の献立はありません。</p>}
+          {selectedDate && menus.some(m => m.date.startsWith(monthKey)) && !menus.some(m => m.date === selectedDate) && <p>{selectedDate} の献立はありません。</p>}
           {menus.filter(menu => menu.date === selectedDate).map((menu) => (
             <div className="card menu-entry" key={menu.id}>
               {editingId === menu.id ? <div className="menu-edit-form">

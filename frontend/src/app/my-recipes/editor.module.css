@@ -1,0 +1,46 @@
+.jump { display: inline-block; color: #9f2846; font-weight: bold; text-decoration: underline; text-underline-offset: 4px; }
+.editor { margin: 18px 0 36px; border: 1px solid #eedbcd; background: white; border-radius: 22px; padding: clamp(16px, 4vw, 36px); scroll-margin-top: 90px; }
+.editor h2 { margin: 0; overflow-wrap: anywhere; }
+.editor h3, .steps { display: block; border-top: 1px solid #eddcd0; padding-top: 22px; margin: 24px 0 12px; font-size: 20px; font-weight: bold; }
+.basic { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 28px; align-items: start; margin-top: 22px; }
+.photo { min-width: 0; background: #fff8f1; border-radius: 14px; padding: 16px; }
+.photo input { max-width: 100%; font: inherit; font-size: 14px; }
+.photo img, .photo svg { display: block; width: 100%; height: 160px; object-fit: contain; margin-bottom: 10px; }
+.photo button, .add, .photo input::file-selector-button {
+  background: white; color: #99324e; border: 1px solid #dfb5bf; border-radius: 10px; font: inherit; font-weight: bold; cursor: pointer; padding: 8px 12px; min-height: 42px;
+}
+.photo button { margin: 8px 6px 0 0; font-size: 14px; }
+.row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 10px 14px; padding: 15px 0; border-bottom: 1px solid #f0e5db; }
+.row label { min-width: 0; font-weight: bold; font-size: 14px; }
+.row input, .steps textarea { display: block; width: 100%; margin-top: 6px; min-width: 0; font-size: 16px; font-weight: normal; }
+.actions { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.remove {
+  align-self: end;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #99324e;
+  font-size: 24px;
+  cursor: pointer;
+}
+.remove:enabled:hover { background: var(--color-pink-wash); }
+.remove:disabled { display: none; }
+.components { grid-column: 1 / -1; color: #675049; font-size: 14px; }
+.components summary { cursor: pointer; padding: 4px 0; }
+.add { margin: 16px 0 4px; }
+.editor button:enabled:hover { filter: brightness(.95); }
+.actions { margin-top: 22px; }
+@media (max-width: 760px) {
+  .basic { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .basic > div:last-child { grid-row: 1; }
+  .row { grid-template-columns: repeat(2, minmax(0, 1fr)) 44px; column-gap: 8px; }
+  .row > label:first-child { grid-column: 1 / -1; }
+  .row:has(.remove:enabled) > label:first-child { grid-column: 1 / 3; }
+  .remove { grid-column: 3; grid-row: 1; }
+  .row > label:nth-child(3) { grid-column: 2 / -1; }
+  .actions button { width: 100%; }
+  .editor input, .editor select { min-width: 0; max-width: 100%; }
+  .components summary { padding-block: 10px; }
+}

@@ -12,6 +12,7 @@ const MEAL_TYPE_LABELS: Record<string, string> = {
 };
 
 interface SearchBarProps {
+  onSubmitQuery?: (params: URLSearchParams) => void;
   initial?: {
     keyword?: string;
     meal_type?: string;
@@ -20,7 +21,7 @@ interface SearchBarProps {
   };
 }
 
-export default function SearchBar({ initial = {} }: SearchBarProps) {
+export default function SearchBar({ initial = {}, onSubmitQuery }: SearchBarProps) {
   const router = useRouter();
   const [keyword, setKeyword] = useState(initial.keyword ?? "");
   const [mealType, setMealType] = useState(initial.meal_type ?? "");
@@ -53,7 +54,8 @@ export default function SearchBar({ initial = {} }: SearchBarProps) {
     if (mealType) params.set("meal_type", mealType);
     if (ingredient.trim()) params.set("ingredient", ingredient.trim());
     if (maxCookTime) params.set("max_cook_time", maxCookTime);
-    router.push(`/recipe-search?${params.toString()}`);
+    if (onSubmitQuery) onSubmitQuery(params);
+    else router.push(`/recipe-search?${params.toString()}`);
   };
 
   const handleReset = () => {
@@ -77,7 +79,7 @@ export default function SearchBar({ initial = {} }: SearchBarProps) {
           type="text"
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
-          placeholder="レシピ名や作り方で検索"
+          placeholder="料理名・材料・作り方で検索"
         />
       </div>
       <div className="search-form__field">

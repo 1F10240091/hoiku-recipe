@@ -81,7 +81,8 @@ function likeCounts(): Record<string, number> {
 
 type SavedRecipe = Recipe & { image_data?: string | null };
 function allRecipes(): SavedRecipe[] {
-  return [...DEMO_RECIPES, ...load<SavedRecipe[]>("demo_my_recipes", [])];
+  const official = DEMO_RECIPES.map((recipe) => ({ ...recipe, is_official: true }));
+  return [...official, ...load<SavedRecipe[]>("demo_my_recipes", [])];
 }
 
 function withLikedCounts(recipes: Recipe[]): Recipe[] {
@@ -284,6 +285,7 @@ export const demoApi = {
     const index = recipes.findIndex((recipe) => recipe.id === id);
     if (index < 0) throw new Error("レシピが見つかりません");
     recipes[index] = { ...recipes[index], ...payload };
+    if ("image_data" in payload) recipes[index].has_image = Boolean(payload.image_data);
     save("demo_my_recipes", recipes);
     return delay(recipes[index]);
   },
@@ -366,7 +368,8 @@ export const demoApi = {
       list = list.filter(
         (r) =>
           r.name.toLowerCase().includes(kw) ||
-          r.instructions.toLowerCase().includes(kw),
+          r.instructions.toLowerCase().includes(kw) ||
+          r.ingredients.some(item => item.name.toLowerCase().includes(kw)),
       );
     }
     if (params.meal_type) {

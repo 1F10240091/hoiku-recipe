@@ -48,7 +48,8 @@ export default function MealPlanPage() {
     Promise.all([api.listChildren(), api.listInventory()])
       .then(([list, inv]) => {
         setChildren(list);
-        if (list.length > 0) setSelectedChild(list[0].id);
+        const requested = new URLSearchParams(window.location.search).get("child");
+        if (list.length) setSelectedChild(list.find(child => child.id === requested)?.id ?? list[0].id);
         setInventory(inv);
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "読み込みに失敗しました"))
@@ -58,6 +59,7 @@ export default function MealPlanPage() {
 
   const handleGenerate = async () => {
     if (generating || !selectedChild || !date) return;
+    setMealPlan(null);
     setGenerating(true);
     setError(null);
     try {
@@ -111,20 +113,20 @@ export default function MealPlanPage() {
   return (
     <main className="main">
       <AppNav />
-      <div className="container" style={{ paddingBottom: 80 }}>
+      <div id="page-content" tabIndex={-1} className="container" style={{ paddingBottom: 80 }}>
         <div className="page-header">
           <p className="page-header__en">MENU PLAN</p>
           <h1 className="page-header__title">こんだて提案</h1>
           <p className="page-header__subtitle">
-            お子さんの情報と在庫をもとに、夕食の候補をまとめて出します。
+            園の給食、お子さんの情報、冷蔵庫の在庫をもとに、1〜7日分の夕食を提案します。
           </p>
         </div>
 
         <MutationStatus {...inventoryMutation} />
         {/* 在庫の事前確認・編集 */}
         <div className="card" style={{ marginBottom: 16 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <h2 className="card__title" style={{ margin: 0 }}>冷蔵庫の在庫（提案前に確認・追加）</h2>
+          <div className="inventory-heading">
+            <h2 className="card__title" style={{ margin: 0 }}>冷蔵庫の在庫</h2>
             <span className="note" style={{ fontSize: 14 }}>
               在庫がある食材を使うレシピを優先して提案します
             </span>
@@ -135,9 +137,10 @@ export default function MealPlanPage() {
             <>
               <div className="input-row" style={{ marginBottom: 8 }}>
                 <input
+                  aria-label="在庫に追加する食材名"
                   value={newInventoryItem}
                   onChange={(e) => setNewInventoryItem(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleAddInventory()}
+                  onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && handleAddInventory()}
                   placeholder="食材名（例: 玉ねぎ、豚肉、卵）"
                   className="input"
                 />
@@ -180,10 +183,11 @@ export default function MealPlanPage() {
 {/* 献立生成フォーム */}
         <div className="card" style={{ marginBottom: 16 }}>
           <label className="form-field">
-            <span className="form-field__label">お子様</span>
+            <span className="form-field__label">お子さん</span>
             <select
               value={selectedChild}
-              onChange={(e) => setSelectedChild(e.target.value)}
+              disabled={generating}
+              onChange={(e) => { setSelectedChild(e.target.value); setMealPlan(null); }}
               className="select"
             >
               {children.map((c) => (
@@ -198,7 +202,8 @@ export default function MealPlanPage() {
             <input
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              disabled={generating}
+              onChange={(e) => { setDate(e.target.value); setMealPlan(null); }}
               className="input"
             />
           </label>
@@ -206,7 +211,8 @@ export default function MealPlanPage() {
             <span className="form-field__label">日数</span>
             <select
               value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
+              disabled={generating}
+              onChange={(e) => { setDays(Number(e.target.value)); setMealPlan(null); }}
               className="select"
             >
               {[1, 2, 3, 4, 5, 6, 7].map((n) => (
@@ -310,7 +316,7 @@ export default function MealPlanPage() {
               登録レシピからの自動提案です。食材表示と調理方法を確認し、お子さんに合う量や形に調整してください。
             </p>
             <div className="action-links" style={{ marginTop: 16, display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Link href="/recipes" className="button">
+              <Link href={"/recipes?child=" + encodeURIComponent(selectedChild)} className="button">
                 提案の記録を見る
               </Link>
               <Link href="/shopping" className="button button--secondary">

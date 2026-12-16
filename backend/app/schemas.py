@@ -183,6 +183,7 @@ class RecipeCreate(BaseModel):
 
 
 class RecipeUpdate(BaseModel):
+    image_data: str | None = Field(default=None, max_length=2_800_000)
     name: str | None = Field(default=None, min_length=1, max_length=100)
     meal_type: str | None = Field(default=None, pattern="^(main|side|soup|staple)$")
     ingredients: list[Ingredient] | None = None
