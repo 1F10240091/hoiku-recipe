@@ -36,7 +36,8 @@ export default function SamplePage() {
   const inStock = (r: typeof recipes[number]) => r.ingredients.filter(i => stock.includes(i.name));
   const uses = new Map<string, number>();
   let previous = "";
-  const plans = menu.map((lunch, i) => {
+  const plans: { dinner: (typeof recipes)[number] | undefined; candidates: typeof recipes; main: string }[] = [];
+  for (const [i, lunch] of menu.entries()) {
     const main = mainFoods[lunch];
     const candidates = available.filter(r => !r.ingredients.some(item => foodGroup(item.name) === main))
       .sort((a, b) =>
@@ -48,8 +49,8 @@ export default function SamplePage() {
       uses.set(dinner.id, (uses.get(dinner.id) ?? 0) + 1);
       previous = dinner.id;
     }
-    return { dinner, candidates, main };
-  });
+    plans.push({ dinner, candidates, main });
+  }
   const { dinner, candidates, main } = plans[day];
   const ingredients = dinner?.ingredients ?? [];
   const shopping = ingredients.filter(item => !stock.includes(item.name) && item.name !== "水");
